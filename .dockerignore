@@ -1,0 +1,25 @@
+# Git 관련 파일
+.git
+.gitignore
+
+# 프로젝트 문서
+README.md
+docs/
+
+# IDE 설정
+.vscode/
+.idea/
+
+# 운영체제 임시 파일
+.DS_Store
+Thumbs.db
+
+# 로그 및 임시 파일
+*.log
+*.tmp
+
+# DevOps 관련 디렉터리
+ansible/
+scripts/
+monitoring/
+Jenkinsfile
