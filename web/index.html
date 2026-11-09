@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="브라우저에서 즐기는 미니 아케이드, MiniGame Hub">
+  <title>MiniGame Hub</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">✚</span> MiniGame <strong>Hub</strong></a>
+      <nav aria-label="주 메뉴"><a href="#games">게임 목록</a><a href="#release">빌드 정보</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow"><span class="signal"></span> BROWSER ARCADE / PHASE 01</p>
+        <h1 id="hero-title">MiniGame <em>Hub</em></h1>
+        <p class="hero-copy">잠깐의 휴식, 한 판의 도전.<br>브라우저에서 바로 즐기는 미니 아케이드입니다.</p>
+        <a class="button" href="#games">게임 둘러보기 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <img src="assets/images/dodge.svg" alt="" width="640" height="360">
+        <span>FIG. 01 / DODGE ARENA</span>
+      </div>
+    </section>
+    <section id="games" class="library" aria-labelledby="games-title">
+      <p class="eyebrow">01 / GAME LIBRARY</p>
+      <h2 id="games-title">게임 목록</h2>
+      <p id="catalog-status" role="status">게임 목록을 불러오는 중입니다.</p>
+      <div id="catalog" class="catalog"></div>
+    </section>
+  </main>
+  <footer id="release" class="site-footer">
+    <div class="shell footer-inner">
+      <div>
+        <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">✚</span> MiniGame <strong>Hub</strong></a>
+        <p>브라우저에서 즐기는 미니 아케이드</p>
+      </div>
+      <section aria-labelledby="release-title">
+        <h2 id="release-title" class="eyebrow">BUILD INFO / 배포 정보</h2>
+        <p id="release-status" role="status">빌드 정보 없음</p>
+        <dl id="release-data" hidden></dl>
+      </section>
+    </div>
+  </footer>
+</body>
+</html>

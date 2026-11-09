@@ -1,0 +1,22 @@
+[
+  {
+    "id": "dodge",
+    "title": "Dodge",
+    "description": "사방에서 날아오는 총알을 피하며 최대한 오래 살아남으세요.",
+    "engine": "javascript",
+    "path": "games/dodge/",
+    "version": "1.0.0",
+    "status": "available",
+    "thumbnail": "assets/images/dodge.svg"
+  },
+  {
+    "id": "reaction",
+    "title": "Reaction",
+    "description": "신호가 바뀌는 순간을 포착하는 반응 속도 미니게임.",
+    "engine": "javascript",
+    "path": "games/reaction/",
+    "version": "0.0.0",
+    "status": "coming-soon",
+    "thumbnail": "assets/images/coming-soon.svg"
+  }
+]

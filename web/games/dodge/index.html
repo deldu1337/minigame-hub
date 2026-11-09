@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dodge | MiniGame Hub</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">✚</span> MiniGame <strong>Hub</strong></a>
+      <nav aria-label="주 메뉴"><a href="../../#games">← 게임 목록</a></nav>
+    </div>
+  </header>
+  <main class="shell game-shell">
+    <div class="game-heading">
+      <div>
+        <p class="eyebrow">01 / SURVIVAL ARCADE</p>
+        <h1>Dodge</h1>
+      </div>
+      <p>사방에서 날아오는 총알을 피하고 오래 살아남으세요.</p>
+    </div>
+    <dl class="scoreboard">
+      <div><dt>생존 시간</dt><dd id="elapsed">0.0초</dd></div>
+      <div><dt>최고 기록</dt><dd id="best">0.0초</dd></div>
+      <div><dt>난이도</dt><dd id="difficulty">LV 01</dd></div>
+    </dl>
+    <section class="arena" aria-label="Dodge 플레이 영역">
+      <canvas id="game" width="800" height="500" tabindex="0" aria-label="Dodge 게임 화면" aria-describedby="controls-help">이 게임에는 Canvas를 지원하는 브라우저가 필요합니다.</canvas>
+      <div class="overlay" id="overlay">
+        <div class="overlay-panel">
+          <p class="eyebrow" id="overlay-label">READY / 대기 중</p>
+          <h2 id="overlay-title">회피 준비</h2>
+          <p id="overlay-message" role="status">게임 설정을 불러오는 중입니다.</p>
+          <button class="button" id="primary" type="button" disabled>게임 시작</button>
+        </div>
+      </div>
+    </section>
+    <div class="game-controls">
+      <p id="controls-help"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 또는 방향키로 이동 · <kbd>Esc</kbd> 일시정지</p>
+      <div class="control-actions">
+        <button class="button secondary" id="pause" type="button" disabled>일시정지</button>
+        <button class="button secondary" id="restart" type="button" disabled>재시작</button>
+      </div>
+    </div>
+    <div class="touch-pad" role="group" aria-label="터치 방향키">
+      <button type="button" data-direction="up" aria-label="위">↑</button>
+      <button type="button" data-direction="left" aria-label="왼쪽">←</button>
+      <button type="button" data-direction="down" aria-label="아래">↓</button>
+      <button type="button" data-direction="right" aria-label="오른쪽">→</button>
+    </div>
+    <section class="game-info" aria-labelledby="config-title">
+      <h2 id="config-title" class="eyebrow">ARENA SETTINGS / 게임 정보</h2>
+      <dl>
+        <div><dt>기본 총알 속도</dt><dd id="bullet-speed">—</dd></div>
+        <div><dt>기본 생성 간격</dt><dd id="bullet-interval">—</dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>

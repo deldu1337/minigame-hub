@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#354932" stroke-opacity=".7"/>
+    </pattern>
+    <radialGradient id="light">
+      <stop stop-color="#283b24"/>
+      <stop offset="1" stop-color="#111a18"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#light)" d="M0 0h640v360H0z"/>
+  <path fill="url(#grid)" d="M0 0h640v360H0z"/>
+  <g fill="none" stroke="#8ea76b" stroke-opacity=".7" stroke-width="2">
+    <path d="M30 67V42h25m530 0h25v25M30 293v25h25m530 0h25v-25"/>
+    <circle cx="320" cy="180" r="83" stroke-dasharray="3 8"/>
+    <circle cx="320" cy="180" r="54"/>
+  </g>
+  <g stroke="#ff618b" stroke-linecap="round" stroke-width="3">
+    <path opacity=".6" d="m100 68 86 54m366-54-73 46m-13 160 85 22M84 267l87-32m203 45 14 40"/>
+    <path opacity=".22" d="m73 62 73 46m406-16-47 30M85 290l47-18m362 22 65 18"/>
+  </g>
+  <g fill="#ff618b">
+    <circle cx="186" cy="122" r="7"/><circle cx="479" cy="114" r="7"/>
+    <circle cx="466" cy="274" r="7"/><circle cx="171" cy="235" r="7"/><circle cx="374" cy="280" r="6"/>
+  </g>
+  <path d="m320 149 23 43-23-10-23 10z" fill="#cbff55" stroke="#e9ffb6" stroke-width="2"/>
+</svg>

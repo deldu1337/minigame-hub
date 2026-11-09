@@ -1,0 +1,7 @@
+{
+  "playerSpeed": 260,
+  "bulletSpeed": 180,
+  "bulletSpawnInterval": 900,
+  "difficultyIncreaseInterval": 15,
+  "maxBullets": 100
+}
