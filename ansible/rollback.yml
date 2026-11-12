@@ -1,0 +1,48 @@
+---
+- name: Rollback MiniGame Hub
+  hosts: minigame
+  become: true
+
+  vars:
+    container_name: "minigame-hub"
+    host_port: "8083"
+
+  tasks:
+    - name: Require previous image
+      ansible.builtin.assert:
+        that:
+          - previous_image is defined
+          - previous_image | length > 0
+
+    - name: Restore previous container
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ previous_image }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "{{ host_port }}:80"
+        pull: missing
+
+    - name: Verify restored website
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ host_port }}/"
+        status_code: 200
+      register: rollback_web
+      retries: 5
+      delay: 2
+      until: rollback_web.status | default(0) == 200
+
+    - name: Verify restored game configuration
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ host_port }}/games/dodge/game-config.json"
+        status_code: 200
+      register: rollback_game
+      retries: 5
+      delay: 2
+      until: rollback_game.status | default(0) == 200
+
+    - name: Validate restored game JSON
+      ansible.builtin.assert:
+        that:
+          - rollback_game.json is defined
