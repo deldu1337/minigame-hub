@@ -1,0 +1,44 @@
+---
+- name: Deploy MiniGame Hub
+  hosts: minigame
+  become: true
+
+  vars:
+    image_repo: "deldu1337/minigame-hub"
+    container_name: "minigame-hub"
+    host_port: "8083"
+
+  tasks:
+    - name: Require image tag
+      ansible.builtin.assert:
+        that:
+          - image_tag is defined
+          - image_tag | length > 0
+
+    - name: Pull Docker image
+      community.docker.docker_image_pull:
+        name: "{{ image_repo }}"
+        tag: "{{ image_tag }}"
+
+    - name: Deploy MiniGame Hub container
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ image_repo }}:{{ image_tag }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "{{ host_port }}:80"
+
+    - name: Verify website HTTP response
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ host_port }}/"
+        status_code: 200
+      register: web_result
+      retries: 5
+      delay: 2
+      until: web_result.status == 200
+
+    - name: Verify game configuration
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ host_port }}/games/dodge/game-config.json"
+        status_code: 200
