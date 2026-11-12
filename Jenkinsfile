@@ -94,6 +94,24 @@ pipeline {
             }
         }
 
+        stage('Ansible Syntax Test') {
+            when {
+                branch 'feature/ops-automation'
+            }
+
+            steps {
+                sh '''
+                    ansible-playbook --syntax-check \
+                        -i ansible/inventory.ini \
+                        ansible/deploy.yml
+
+                    ansible-playbook --syntax-check \
+                        -i ansible/inventory.ini \
+                        ansible/rollback.yml
+                '''
+            }
+        }
+
         stage('Publish') {
             when {
                 branch 'main'

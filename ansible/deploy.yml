@@ -1,5 +1,5 @@
 ---
-- name: Deploy MiniGame Hub
+- name: Deploy MiniGame Hub with Rollback
   hosts: minigame
   become: true
 
@@ -15,31 +15,138 @@
           - image_tag is defined
           - image_tag | length > 0
 
+    # 1. 기존 컨테이너 확인
+    - name: Get current container information
+      community.docker.docker_container_info:
+        name: "{{ container_name }}"
+      register: previous_container
+
+    # 2. 기존 서비스 정상 상태 확인
+    - name: Verify previous service
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ host_port }}/games/dodge/game-config.json"
+        status_code: 200
+      register: previous_check
+      retries: 3
+      delay: 2
+      until: previous_check.status | default(0) == 200
+      when: previous_container.exists
+
+    - name: Validate previous game JSON
+      ansible.builtin.assert:
+        that:
+          - previous_check.json is defined
+      when: previous_container.exists
+
+    # 3. 이전 정상 이미지 기록
+    - name: Save previous image
+      ansible.builtin.set_fact:
+        previous_image_name: >-
+          {{
+            previous_container.container.Config.Image
+            if previous_container.exists
+            else ''
+          }}
+
+    # 4. 신규 이미지 확보
     - name: Pull Docker image
       community.docker.docker_image_pull:
         name: "{{ image_repo }}"
         tag: "{{ image_tag }}"
         pull: not_present
 
-    - name: Deploy MiniGame Hub container
-      community.docker.docker_container:
-        name: "{{ container_name }}"
-        image: "{{ image_repo }}:{{ image_tag }}"
-        state: started
-        restart_policy: unless-stopped
-        published_ports:
-          - "{{ host_port }}:80"
+    # 5. 신규 배포 및 실패 시 Rollback
+    - name: Deploy with automatic rollback
+      block:
+        - name: Deploy new container
+          community.docker.docker_container:
+            name: "{{ container_name }}"
+            image: "{{ image_repo }}:{{ image_tag }}"
+            state: started
+            restart_policy: unless-stopped
+            published_ports:
+              - "{{ host_port }}:80"
+            pull: never
 
-    - name: Verify website HTTP response
-      ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ host_port }}/"
-        status_code: 200
-      register: web_result
-      retries: 5
-      delay: 2
-      until: web_result.status == 200
+        - name: Verify website HTTP
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ host_port }}/"
+            status_code: 200
+          register: web_result
+          retries: 5
+          delay: 2
+          until: web_result.status | default(0) == 200
 
-    - name: Verify game configuration
-      ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ host_port }}/games/dodge/game-config.json"
-        status_code: 200
+        - name: Verify game configuration
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ host_port }}/games/dodge/game-config.json"
+            status_code: 200
+          register: game_result
+          retries: 5
+          delay: 2
+          until: game_result.status | default(0) == 200
+
+        - name: Validate game JSON
+          ansible.builtin.assert:
+            that:
+              - game_result.json is defined
+
+        - name: Verify release metadata
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ host_port }}/data/release.json"
+            status_code: 200
+          register: release_result
+          retries: 5
+          delay: 2
+          until: release_result.status | default(0) == 200
+
+        - name: Validate release metadata
+          ansible.builtin.assert:
+            that:
+              - release_result.json is defined
+              - release_result.json.commit is defined
+              - release_result.json.commit[:12] == image_tag
+
+      rescue:
+        - name: Restore previous container
+          community.docker.docker_container:
+            name: "{{ container_name }}"
+            image: "{{ previous_image_name }}"
+            state: started
+            restart_policy: unless-stopped
+            published_ports:
+              - "{{ host_port }}:80"
+            pull: never
+          when: previous_image_name | length > 0
+
+        - name: Verify restored website
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ host_port }}/"
+            status_code: 200
+          register: restore_web
+          retries: 5
+          delay: 2
+          until: restore_web.status | default(0) == 200
+          when: previous_image_name | length > 0
+
+        - name: Verify restored game configuration
+          ansible.builtin.uri:
+            url: "http://127.0.0.1:{{ host_port }}/games/dodge/game-config.json"
+            status_code: 200
+          register: restore_game
+          retries: 5
+          delay: 2
+          until: restore_game.status | default(0) == 200
+          when: previous_image_name | length > 0
+
+        - name: Validate restored game JSON
+          ansible.builtin.assert:
+            that:
+              - restore_game.json is defined
+          when: previous_image_name | length > 0
+
+        - name: Fail deployment after rollback
+          ansible.builtin.fail:
+            msg: >-
+              Deployment failed. Rollback verification completed
+              if a previous healthy image was available.
