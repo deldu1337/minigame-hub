@@ -67,15 +67,34 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy') {
+            when {
+                branch 'main'
+            }
+
+            steps {
+                sshagent(credentials: ['minigame-deploy-ssh']) {
+                    sh '''
+                        set -eu
+
+                        ansible-playbook \
+                            -i ansible/inventory.ini \
+                            ansible/deploy.yml \
+                            -e "image_tag=$IMAGE_TAG"
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'CI Pipeline Success!'
+            echo 'CI/CD Pipeline Success!'
         }
 
         failure {
-            echo 'CI Pipeline Failed!'
+            echo 'CI/CD Pipeline Failed!'
         }
     }
 }
