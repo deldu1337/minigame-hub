@@ -124,7 +124,7 @@ async function prepareRun(startImmediately) {
   }
   state = 'ready';
   resetRun();
-  showOverlay('READY / 대기 중', '회피 준비', '키보드 또는 터치 방향키로 이동하세요.', '게임 시작');
+  showOverlay('READY / 대기 중', '살아남기', '키보드 또는 터치 방향키로 이동하세요.', '게임 시작');
   ui.primary.disabled = false;
 }
 
