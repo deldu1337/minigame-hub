@@ -33,6 +33,22 @@ pipeline {
             }
         }
 
+        stage('Release Metadata') {
+            steps {
+                sh '''
+                    mkdir -p web/data
+
+                    printf '{"commit":"%s","build":"%s","built_at":"%s"}\\n' \
+                        "$(git rev-parse HEAD)" \
+                        "$BUILD_NUMBER" \
+                        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                        > web/data/release.json
+
+                    cat web/data/release.json
+                '''
+            }
+        }
+
         stage('Build') {
             steps {
                 sh 'docker build -t $IMAGE:$IMAGE_TAG .'
@@ -84,6 +100,19 @@ pipeline {
                             -e "image_tag=$IMAGE_TAG"
                     '''
                 }
+            }
+        }
+
+        stage('Verify') {
+            when {
+                branch 'main'
+            }
+
+            steps {
+                sh '''
+                    python3 scripts/health_check.py \
+                        http://192.168.128.129:8083
+                '''
             }
         }
     }
