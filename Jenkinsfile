@@ -33,23 +33,6 @@ pipeline {
             }
         }
 
-        stage('Ansible Deploy Test') {
-            when {
-                branch 'feature/ansible-deploy'
-            }
-
-            steps {
-                sshagent(credentials: ['minigame-deploy-ssh']) {
-                    sh '''
-                        ansible-playbook \
-                            -i ansible/inventory.ini \
-                            ansible/deploy.yml \
-                            -e "image_tag=42278ca5be2c"
-                    '''
-                }
-            }
-        }
-
         stage('Build') {
             steps {
                 sh 'docker build -t $IMAGE:$IMAGE_TAG .'
