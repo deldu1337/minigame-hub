@@ -61,6 +61,39 @@ pipeline {
             }
         }
 
+        stage('Health Check Test') {
+            when {
+                branch 'feature/ops-automation'
+            }
+
+            steps {
+                sh '''
+                    set -eu
+
+                    python3 -m http.server 18083 \
+                        --bind 127.0.0.1 \
+                        --directory web \
+                        > /tmp/minigame-health-test.log 2>&1 &
+
+                    SERVER_PID=$!
+                    trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+                    sleep 2
+
+                    python3 scripts/health_check.py \
+                        http://127.0.0.1:18083
+
+                    if python3 scripts/health_check.py \
+                        http://127.0.0.1:18084; then
+                        echo "Unexpected health check success"
+                        exit 1
+                    fi
+
+                    echo "Health Check tests passed"
+                '''
+            }
+        }
+
         stage('Publish') {
             when {
                 branch 'main'
