@@ -103,7 +103,7 @@ async function prepareRun(startImmediately) {
   ui.restart.disabled = true;
   ui['bullet-speed'].textContent = '—';
   ui['bullet-interval'].textContent = '—';
-  showOverlay('LOADING / 확인 중', '회피 준비', '게임 설정을 불러오는 중입니다.', '게임 시작');
+  showOverlay('LOADING / 확인 중', '살아남기', '게임 설정을 불러오는 중입니다.', '게임 시작');
   try {
     if (!context) throw new Error('Canvas를 지원하는 브라우저가 필요합니다.');
     config = await loadConfig();
