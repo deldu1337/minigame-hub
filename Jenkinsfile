@@ -33,14 +33,18 @@ pipeline {
             }
         }
 
-        stage('Ansible Ping Test') {
+        stage('Ansible Deploy Test') {
+            when {
+                branch 'feature/ansible-deploy'
+            }
+
             steps {
                 sshagent(credentials: ['minigame-deploy-ssh']) {
                     sh '''
-                        ansible -i ansible/inventory.ini minigame -m ping
-
-                        ansible -i ansible/inventory.ini minigame \
-                            -b -m command -a "whoami"
+                        ansible-playbook \
+                            -i ansible/inventory.ini \
+                            ansible/deploy.yml \
+                            -e "image_tag=42278ca5be2c"
                     '''
                 }
             }
