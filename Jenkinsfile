@@ -112,6 +112,23 @@ pipeline {
             }
         }
 
+        stage('Ansible Rollback Test') {
+            when {
+                branch 'feature/ops-automation'
+            }
+
+            steps {
+                sshagent(credentials: ['minigame-deploy-ssh']) {
+                    sh '''
+                        ansible-playbook \
+                            -i ansible/inventory.ini \
+                            ansible/deploy.yml \
+                            -e "image_tag=rollback-test"
+                    '''
+                }
+            }
+        }
+
         stage('Publish') {
             when {
                 branch 'main'
