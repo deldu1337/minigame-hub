@@ -19,6 +19,7 @@
       community.docker.docker_image_pull:
         name: "{{ image_repo }}"
         tag: "{{ image_tag }}"
+        pull: not_present
 
     - name: Deploy MiniGame Hub container
       community.docker.docker_container:
