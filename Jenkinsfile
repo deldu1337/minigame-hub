@@ -15,6 +15,13 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short=12 HEAD',
+                        returnStdout: true
+                    ).trim()
+                }
             }
         }
 
@@ -28,13 +35,13 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh 'docker build -t $IMAGE:$BUILD_NUMBER .'
+                sh 'docker build -t $IMAGE:$IMAGE_TAG .'
             }
         }
 
         stage('Smoke Test') {
             steps {
-                sh 'docker run --rm $IMAGE:$BUILD_NUMBER nginx -t'
+                sh 'docker run --rm $IMAGE:$IMAGE_TAG nginx -t'
             }
         }
 
@@ -55,7 +62,7 @@ pipeline {
                         echo "$DOCKER_TOKEN" | docker login \
                             -u "$DOCKER_USER" --password-stdin
 
-                        docker push "$IMAGE:$BUILD_NUMBER"
+                        docker push "$IMAGE:$IMAGE_TAG"
                     '''
                 }
             }
