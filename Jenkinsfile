@@ -33,6 +33,19 @@ pipeline {
             }
         }
 
+        stage('Ansible Ping Test') {
+            steps {
+                sshagent(credentials: ['minigame-deploy-ssh']) {
+                    sh '''
+                        ansible -i ansible/inventory.ini minigame -m ping
+
+                        ansible -i ansible/inventory.ini minigame \
+                            -b -m command -a "whoami"
+                    '''
+                }
+            }
+        }
+
         stage('Build') {
             steps {
                 sh 'docker build -t $IMAGE:$IMAGE_TAG .'
