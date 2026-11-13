@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const physics = require('./physics.js');
 const source = fs.readFileSync(require.resolve('./game.js'), 'utf8');
 
-async function setup({ storage = new Map(), badConfig = false, blockedStorage = false, photoFailure = false } = {}) {
+async function setup({ storage = new Map(), badConfig = false, blockedStorage = false, photoFailure = false, audio = null } = {}) {
   const context = new Proxy({}, { get: (_, key) => key === 'createLinearGradient'
     ? () => ({ addColorStop() {} }) : () => {} });
   const nodes = new Map();
@@ -26,8 +26,12 @@ async function setup({ storage = new Map(), badConfig = false, blockedStorage = 
     set src(value) { queueMicrotask(() => photoFailure ? this.onerror?.() : this.onload?.()); }
   }) });
   const audioCalls = [];
-  const sound = Object.fromEntries(['unlock', 'merge', 'stop', 'setEnabled'].map(method =>
-    [method, (...args) => audioCalls.push([method, ...args])]));
+  let audioEnabled = true;
+  const sound = audio || Object.fromEntries(['unlock', 'drop', 'merge', 'stop', 'setEnabled'].map(method =>
+    [method, (...args) => {
+      if (method === 'setEnabled') audioEnabled = args[0];
+      if (!['drop', 'merge'].includes(method) || audioEnabled) audioCalls.push([method, ...args]);
+    }]));
   const sandbox = vm.createContext({ document, window, SuikaPhysics: physics, SuikaArt: art, SuikaSound: sound,
     matchMedia: () => ({ matches: false }), devicePixelRatio: 2, AbortSignal,
     requestAnimationFrame(fn) { const id = ++serial; frames.set(id, fn); return id; },
@@ -54,6 +58,64 @@ test('actual merges trigger one sound each; pause, restart and mute control audi
   e.nodes.get('sound').listeners.click(); assert.deepEqual(e.audioCalls.at(-1), ['setEnabled', false]);
   e.nodes.get('restart').listeners.click();
   assert.deepEqual(e.audioCalls.slice(-2), [['stop'], ['unlock']]);
+});
+
+test('mouse, touch and Space each play exactly one sound per successful drop', async () => {
+  for (const input of ['mouse', 'touch', 'keyboard']) {
+    const e = await setup(); e.nodes.get('primary').listeners.click();
+    if (input === 'keyboard') {
+      e.window.listeners.keydown(e.event('Space'));
+      e.window.listeners.keydown({ ...e.event('Space'), repeat: true });
+      e.window.listeners.keydown(e.event('Space')); // Cooldown rejects another press.
+    } else {
+      const canvas = e.nodes.get('game');
+      const pointer = { pointerId: 1, pointerType: input, button: 0, clientX: 100, preventDefault() {} };
+      canvas.listeners.pointerdown(pointer);
+      assert.equal(e.audioCalls.filter(c => c[0] === 'drop').length, 0);
+      canvas.listeners.pointerup(pointer); canvas.listeners.pointerup(pointer);
+      canvas.listeners.pointerdown(pointer); canvas.listeners.pointerup(pointer);
+    }
+    assert.equal(e.run('world.bodies.length'), 1, input);
+    assert.equal(e.audioCalls.filter(c => c[0] === 'drop').length, 1, input);
+    e.run('for(let i=0;i<180;i++) update(); drop()');
+    assert.equal(e.audioCalls.filter(c => c[0] === 'drop').length, 2, input);
+  }
+});
+
+test('ready, paused, ended, obstructed and cancelled drops are silent', async () => {
+  const e = await setup(); e.run('drop()');
+  e.run('resume(); pause(); drop(); state="ended"; drop(); resume()');
+  e.run('world.add(current, aim, world.spawnY); drop()');
+  const c = e.nodes.get('game');
+  c.listeners.pointerdown({ pointerId: 1, button: 0, clientX: 100, preventDefault() {} });
+  c.listeners.pointercancel(); c.listeners.pointerup({ pointerId: 1, clientX: 100 });
+  assert.equal(e.audioCalls.filter(c => c[0] === 'drop').length, 0);
+});
+
+test('sound choice persists across reloads and mutes both drop and merge effects', async () => {
+  const e = await setup(); assert.equal(e.nodes.get('sound').textContent, '효과음 켜짐');
+  e.nodes.get('sound').listeners.click();
+  assert.equal(e.storage.get('minigame-hub.suika.sound-enabled'), 'false');
+  const reloaded = await setup({ storage: e.storage });
+  assert.equal(reloaded.nodes.get('sound').textContent, '효과음 꺼짐');
+  reloaded.run('resume(); drop(); world.add(0,200,400); world.add(0,221,400); update()');
+  assert.equal(reloaded.audioCalls.filter(c => ['drop', 'merge'].includes(c[0])).length, 0);
+  reloaded.nodes.get('sound').listeners.click();
+  const on = await setup({ storage: e.storage });
+  assert.equal(on.nodes.get('sound').textContent, '효과음 켜짐');
+  on.run('resume(); drop()'); assert.equal(on.audioCalls.filter(c => c[0] === 'drop').length, 1);
+  const blocked = await setup({ blockedStorage: true });
+  assert.doesNotThrow(() => blocked.nodes.get('sound').listeners.click());
+  assert.equal(blocked.nodes.get('sound').textContent, '효과음 꺼짐');
+});
+
+test('real audio scheduling failures leave successful drops and physics running', async () => {
+  const { createSound } = require('./sound.js');
+  const audio = createSound({ createContext: () => ({ state: 'running', currentTime: 0,
+    createOscillator() { throw Error('audio device unavailable'); } }) });
+  const e = await setup({ audio });
+  assert.doesNotThrow(() => e.run('resume(); drop(); for(let i=0;i<180;i++) update(); drop()'));
+  assert.equal(e.run('world.bodies.length'), 2); assert.equal(e.run('state'), 'running');
 });
 test('start, pause, resume and restart preserve or reset the correct state', async () => {
   const e = await setup(); assert.equal(e.run('state'), 'ready'); assert.equal(e.frames.size, 0);

@@ -33,3 +33,31 @@ test('unavailable or rejected audio does not interrupt gameplay', () => {
   const rejected = createSound({ createContext: () => ({ state: 'suspended', resume: () => Promise.reject(Error('denied')) }) });
   assert.doesNotThrow(() => { rejected.unlock(); rejected.merge(1); });
 });
+
+test('drop uses a short quiet identical envelope and stays available during merge chains', () => {
+  const scheduled = [];
+  let contexts = 0;
+  const context = { state: 'running', currentTime: 1, destination: {},
+    createOscillator() {
+      const record = { frequencies: [], gains: [] }; scheduled.push(record);
+      return { frequency: { setValueAtTime(v) { record.frequencies.push(v); },
+        exponentialRampToValueAtTime(v) { record.frequencies.push(v); } },
+        connect() {}, disconnect() {}, start(t) { record.start = t; }, stop(t) { record.stop = t; } };
+    },
+    createGain() {
+      const record = scheduled.at(-1);
+      return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {},
+        linearRampToValueAtTime(v) { record.gains.push(v); } }, connect() {}, disconnect() {} };
+    }
+  };
+  const sound = createSound({ createContext() { contexts++; return context; } });
+  sound.setEnabled(true, false); sound.drop(); assert.equal(contexts, 0);
+  sound.unlock(); sound.unlock(); assert.equal(contexts, 1);
+  for (let i = 0; i < 6; i++) sound.merge(i);
+  sound.drop(); sound.drop(); sound.drop();
+  assert.equal(scheduled.length, 8);
+  assert.deepEqual(scheduled[6], scheduled[7], 'all fruit drops share the same sound');
+  assert.ok(Math.abs(scheduled[6].stop - scheduled[6].start - .12) < 1e-6);
+  assert.ok(scheduled[6].gains[0] < scheduled[0].gains[0]);
+  sound.setEnabled(false); sound.drop(); sound.merge(1); assert.equal(scheduled.length, 8);
+});
