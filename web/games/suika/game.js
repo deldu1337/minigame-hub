@@ -8,11 +8,19 @@ const recordKey = 'minigame-hub.suika.best-score';
 const step = 1 / 120;
 const sound = globalThis.SuikaSound;
 const soundButton = document.getElementById('sound');
+const soundKey = 'minigame-hub.suika.sound-enabled';
 let soundEnabled = true;
-soundButton.addEventListener('click', () => {
-  soundEnabled = !soundEnabled; sound?.setEnabled(soundEnabled);
+try { soundEnabled = localStorage.getItem(soundKey) !== 'false'; } catch { /* Default ON for this session. */ }
+sound?.setEnabled(soundEnabled, false); // Restore without creating audio before a user gesture.
+function soundLabel() {
   soundButton.setAttribute('aria-pressed', String(soundEnabled));
   soundButton.textContent = soundEnabled ? '효과음 켜짐' : '효과음 꺼짐';
+}
+soundLabel();
+soundButton.addEventListener('click', () => {
+  soundEnabled = !soundEnabled; sound?.setEnabled(soundEnabled);
+  try { localStorage.setItem(soundKey, String(soundEnabled)); } catch { /* Keep session setting. */ }
+  soundLabel();
 });
 let config, world, state = 'loading', current = 0, next = 0, aim = 220;
 let best = 0, last = null, accumulator = 0, cooldown = 0, falling = null;
@@ -70,6 +78,7 @@ function drop() {
   // A blocked mouth must trigger the overflow rule rather than spawn overlapping circles.
   if (world.bodies.some(b => Math.hypot(b.x - aim, b.y - world.spawnY) < b.radius + r + 1)) return;
   falling = world.add(current, aim, world.spawnY); current = next; next = randomLevel();
+  sound?.drop();
   cooldown = config.dropInterval; hud();
 }
 function update() {
