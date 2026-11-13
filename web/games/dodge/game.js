@@ -180,6 +180,14 @@ function movePlayer(delta) {
   player.y = Math.max(player.radius, Math.min(height - player.radius, player.y + vertical * distance));
 }
 
+function createAimedBullet(position, target, speed) {
+  const dx = target.x - position.x;
+  const dy = target.y - position.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance === 0) return null;
+  return { x: position.x, y: position.y, vx: dx * speed / distance, vy: dy * speed / distance };
+}
+
 function spawnBullet(speedFactor) {
   if (bullets.length >= config.maxBullets) return;
   const edgePosition = Math.random();
@@ -197,12 +205,9 @@ function spawnBullet(speedFactor) {
     ? safeEdges[Math.floor(Math.random() * safeEdges.length)]
     : candidates.reduce((farthest, edge) => Math.hypot(edge.x - player.x, edge.y - player.y) >
       Math.hypot(farthest.x - player.x, farthest.y - player.y) ? edge : farthest);
-  const targetX = Math.random() * width;
-  const targetY = Math.random() * height;
-  const dx = targetX - position.x;
-  const dy = targetY - position.y;
-  const distance = Math.hypot(dx, dy);
-  if (distance > 0) bullets.push({ ...position, vx: dx * speed / distance, vy: dy * speed / distance });
+  // Aim once at launch. Later player movement does not change this velocity.
+  const bullet = createAimedBullet(position, player, speed);
+  if (bullet) bullets.push(bullet);
 }
 
 function hitsPlayer(offsetX, offsetY, dx, dy) {
