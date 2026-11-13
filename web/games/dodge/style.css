@@ -2,12 +2,12 @@
 .game-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 20px; }
 .game-heading h1 { margin-top: 5px; font-size: clamp(2.7rem, 7vw, 4.3rem); letter-spacing: -.06em; }
 .game-heading > p { margin: 0 0 4px; color: var(--muted); font-size: .9rem; }
-.scoreboard { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.scoreboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
 .scoreboard div { padding: 8px clamp(8px, 2vw, 14px); border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
 .scoreboard dt, .game-info dt { color: var(--muted); font-size: .77rem; }
 .scoreboard dd, .game-info dd { margin: 1px 0 0; font: 700 clamp(.88rem, 3vw, 1.2rem)/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 .scoreboard div:first-child dd { color: var(--accent); }
-.arena { position: relative; border: 1px solid #44513a; border-radius: 10px; background: #101811; }
+.arena { position: relative; border: 1px solid #3e526e; border-radius: 10px; background: #101828; }
 canvas { display: block; width: 100%; height: auto; border-radius: inherit; }
 canvas:focus-visible { outline-offset: -3px; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; border-radius: inherit; background: rgb(9 13 12 / .68); }
@@ -27,6 +27,7 @@ kbd { padding: 2px 4px; border: 1px solid var(--line); border-radius: 4px; backg
 .game-info dl { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 9px 0 0; }
 .game-info dd { font-size: .92rem; }
 @media (any-pointer: coarse), (max-width: 680px) {
+  .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .touch-pad { display: grid; }
   .game-shell { padding-top: 18px; }
 }

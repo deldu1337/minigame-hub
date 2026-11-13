@@ -6,7 +6,7 @@
   <title>Dodge | MiniGame Hub</title>
   <link rel="stylesheet" href="../../assets/css/style.css">
   <link rel="stylesheet" href="style.css">
-  <script src="game.js" defer></script>
+  <script src="game.js?v=20261113-2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -27,9 +27,10 @@
       <div><dt>생존 시간</dt><dd id="elapsed">0.0초</dd></div>
       <div><dt>최고 기록</dt><dd id="best">0.0초</dd></div>
       <div><dt>난이도</dt><dd id="difficulty">LV 01</dd></div>
+      <div><dt>총알 / 목표</dt><dd id="bullet-count">0 / 0</dd></div>
     </dl>
     <section class="arena" aria-label="Dodge 플레이 영역">
-      <canvas id="game" width="800" height="500" tabindex="0" aria-label="Dodge 게임 화면" aria-describedby="controls-help">이 게임에는 Canvas를 지원하는 브라우저가 필요합니다.</canvas>
+      <canvas id="game" width="800" height="600" tabindex="0" aria-label="Dodge 게임 화면" aria-describedby="controls-help">이 게임에는 Canvas를 지원하는 브라우저가 필요합니다.</canvas>
       <div class="overlay" id="overlay">
         <div class="overlay-panel">
           <p class="eyebrow" id="overlay-label">READY / 대기 중</p>
