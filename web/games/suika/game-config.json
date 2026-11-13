@@ -1,0 +1,25 @@
+{
+  "gravity": 1943.5,
+  "maxFallSpeed": 1235,
+  "restitution": 0.06,
+  "friction": 0.28,
+  "dropInterval": 0.5,
+  "overflowSeconds": 2,
+  "spawnGrace": 1.1,
+  "spawnLevels": 5,
+  "iterations": 16,
+  "mergeDuration": 0.16,
+  "fruits": [
+    { "radius": 11, "score": 1 },
+    { "radius": 16, "score": 3 },
+    { "radius": 18, "score": 6 },
+    { "radius": 30, "score": 10 },
+    { "radius": 38, "score": 15 },
+    { "radius": 47, "score": 21 },
+    { "radius": 58, "score": 28 },
+    { "radius": 70, "score": 36 },
+    { "radius": 84, "score": 45 },
+    { "radius": 99, "score": 55 },
+    { "radius": 119, "score": 66 }
+  ]
+}
