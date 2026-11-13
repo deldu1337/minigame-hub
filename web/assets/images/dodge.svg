@@ -1,27 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
-  <defs>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M32 0H0V32" fill="none" stroke="#354932" stroke-opacity=".7"/>
-    </pattern>
-    <radialGradient id="light">
-      <stop stop-color="#283b24"/>
-      <stop offset="1" stop-color="#111a18"/>
-    </radialGradient>
-  </defs>
-  <path fill="url(#light)" d="M0 0h640v360H0z"/>
-  <path fill="url(#grid)" d="M0 0h640v360H0z"/>
-  <g fill="none" stroke="#8ea76b" stroke-opacity=".7" stroke-width="2">
-    <path d="M30 67V42h25m530 0h25v25M30 293v25h25m530 0h25v-25"/>
-    <circle cx="320" cy="180" r="83" stroke-dasharray="3 8"/>
-    <circle cx="320" cy="180" r="54"/>
-  </g>
-  <g stroke="#ff618b" stroke-linecap="round" stroke-width="3">
-    <path opacity=".6" d="m100 68 86 54m366-54-73 46m-13 160 85 22M84 267l87-32m203 45 14 40"/>
-    <path opacity=".22" d="m73 62 73 46m406-16-47 30M85 290l47-18m362 22 65 18"/>
-  </g>
-  <g fill="#ff618b">
-    <circle cx="186" cy="122" r="7"/><circle cx="479" cy="114" r="7"/>
-    <circle cx="466" cy="274" r="7"/><circle cx="171" cy="235" r="7"/><circle cx="374" cy="280" r="6"/>
-  </g>
-  <path d="m320 149 23 43-23-10-23 10z" fill="#cbff55" stroke="#e9ffb6" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+<title>Dodge — 총알을 피하는 플레이어</title>
+<defs><radialGradient id="bg"><stop stop-color="#293d2b"/><stop offset="1" stop-color="#101820"/></radialGradient><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#a6cc8c" stroke-opacity=".09"/></pattern></defs>
+<path fill="url(#bg)" d="M0 0h640v480H0z"/><path fill="url(#grid)" d="M0 0h640v480H0z"/>
+<rect x="36" y="36" width="568" height="408" rx="24" fill="none" stroke="#5e7c57" stroke-opacity=".45"/>
+<g fill="none" stroke="#cbff55"><circle cx="320" cy="252" r="115" opacity=".13"/><circle cx="320" cy="252" r="65" stroke-dasharray="4 10" opacity=".35"/><path d="M235 345Q240 290 300 267" stroke-width="3" stroke-dasharray="5 9" opacity=".7"/></g>
+<g fill="none" stroke="#ff618b" stroke-width="5" stroke-linecap="round"><path d="m94 96 88 64m357-65-76 65M88 349l92-39m367 46-90-43M335 66v61M429 417l-30-56" opacity=".28"/><path d="m146 134 36 26m317-30-36 30m-322 167 39-17m316 21-39-18m-122-211v25m79 263-15-29"/></g>
+<g fill="#ff618b" stroke="#ffb3c8" stroke-width="2"><circle cx="196" cy="170" r="10"/><circle cx="451" cy="171" r="10"/><circle cx="194" cy="304" r="10"/><circle cx="443" cy="307" r="10"/><circle cx="335" cy="143" r="9"/><circle cx="391" cy="347" r="9"/></g>
+<circle cx="320" cy="252" r="39" fill="#cbff55" opacity=".08"/><path d="m320 222 24 53-24-11-24 11z" fill="#cbff55" stroke="#edffc1" stroke-width="3" stroke-linejoin="round"/><path d="m312 286 8 23 8-23" fill="#cbff55" opacity=".5"/>
 </svg>
