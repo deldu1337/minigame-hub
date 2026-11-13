@@ -3,7 +3,7 @@ const context = canvas.getContext('2d');
 const width = canvas.width;
 const height = canvas.height;
 const ui = Object.fromEntries([
-  'elapsed', 'best', 'difficulty', 'overlay', 'overlay-label', 'overlay-title',
+  'elapsed', 'best', 'difficulty', 'bullet-count', 'overlay', 'overlay-label', 'overlay-title',
   'overlay-message', 'primary', 'pause', 'restart', 'bullet-speed', 'bullet-interval'
 ].map((id) => [id, document.getElementById(id)]));
 
@@ -12,11 +12,18 @@ const configRanges = {
   bulletSpeed: [1, 2000],
   bulletSpawnInterval: [100, 60000],
   difficultyIncreaseInterval: [1, 3600],
-  maxBullets: [1, 500]
+  maxBullets: [1, 500],
+  playerRadius: [2, 30],
+  bulletRadius: [2, 20],
+  minReactionTime: [100, 1000],
+  aimSpreadDegrees: [0, 30],
+  initialBullets: [0, 500],
+  bulletIncreaseInterval: [100, 60000],
+  bulletSpeedVariation: [0, 50]
 };
 const recordKey = 'minigame-hub.dodge.best-seconds';
-const player = { x: width / 2, y: height / 2, radius: 11 };
-const bulletRadius = 6;
+const player = { x: width / 2, y: height / 2, radius: 6 };
+let bulletRadius = 2;
 const step = 1 / 120;
 const directions = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -35,6 +42,33 @@ let frameId = null;
 let previousTime = null;
 let accumulator = 0;
 
+let edgeQueue = [];
+let shotCount = 0;
+let backgroundImage = null;
+let backgroundRequest = 0;
+
+async function loadBackground() {
+  const request = ++backgroundRequest;
+  let image = null;
+  let objectURL;
+  try {
+    const response = await fetch('assets/background/background.png', { cache: 'no-store' });
+    if (response.ok) {
+      objectURL = URL.createObjectURL(await response.blob());
+      image = new Image();
+      image.src = objectURL;
+      await image.decode();
+    }
+  } catch {
+    image = null;
+  } finally {
+    if (objectURL) URL.revokeObjectURL(objectURL);
+  }
+  if (request !== backgroundRequest) return;
+  backgroundImage = image;
+  if (context && state !== 'running') draw();
+}
+
 async function loadConfig() {
   const response = await fetch('game-config.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('설정 파일을 불러올 수 없습니다.');
@@ -44,6 +78,9 @@ async function loadConfig() {
     if (!Number.isInteger(value) || value < min || value > max) {
       throw new Error(name + ' 값은 ' + min + '~' + max + ' 사이의 정수여야 합니다.');
     }
+  }
+  if (data.initialBullets > data.maxBullets) {
+    throw new Error('initialBullets 값은 maxBullets 이하여야 합니다.');
   }
   return data;
 }
@@ -79,7 +116,16 @@ function stopLoop() {
   clearInput();
 }
 
+function getTargetBulletCount() {
+  if (!config) return 0;
+  return Math.min(config.maxBullets, config.initialBullets + Math.floor(elapsed * 1000 / config.bulletIncreaseInterval));
+}
+
 function updateHud() {
+  // Cached pages from earlier versions may not include this optional counter.
+  if (ui['bullet-count']) {
+    ui['bullet-count'].textContent = bullets.length + ' / ' + getTargetBulletCount();
+  }
   ui.elapsed.textContent = elapsed.toFixed(1) + '초';
   ui.best.textContent = Math.max(best, elapsed).toFixed(1) + '초';
   ui.difficulty.textContent = 'LV ' + String(level).padStart(2, '0');
@@ -107,6 +153,9 @@ async function prepareRun(startImmediately) {
   try {
     if (!context) throw new Error('Canvas를 지원하는 브라우저가 필요합니다.');
     config = await loadConfig();
+    player.radius = config.playerRadius;
+    bulletRadius = config.bulletRadius;
+    void loadBackground();
     ui['bullet-speed'].textContent = config.bulletSpeed + ' px/s';
     ui['bullet-interval'].textContent = config.bulletSpawnInterval + ' ms';
   } catch (error) {
@@ -135,6 +184,11 @@ function resetRun() {
   elapsed = 0;
   spawnTime = 0;
   level = 1;
+  edgeQueue = [];
+  shotCount = 0;
+  if (config) {
+    for (let index = 0; index < config.initialBullets; index++) spawnBullet();
+  }
   updateHud();
   draw();
 }
@@ -180,29 +234,67 @@ function movePlayer(delta) {
   player.y = Math.max(player.radius, Math.min(height - player.radius, player.y + vertical * distance));
 }
 
-function spawnBullet(speedFactor) {
-  if (bullets.length >= config.maxBullets) return;
-  const edgePosition = Math.random();
-  const candidates = [
-    { x: 0, y: edgePosition * height },
-    { x: width, y: edgePosition * height },
-    { x: edgePosition * width, y: 0 },
-    { x: edgePosition * width, y: height }
-  ];
-  const speed = config.bulletSpeed * speedFactor;
-  const safeDistance = player.radius + bulletRadius + speed * 0.2;
-  const safeEdges = candidates.filter(({ x, y }) => Math.hypot(x - player.x, y - player.y) >= safeDistance);
-  // At high configured speeds, use the farthest edge if none offer the usual warning time.
-  const position = safeEdges.length
-    ? safeEdges[Math.floor(Math.random() * safeEdges.length)]
-    : candidates.reduce((farthest, edge) => Math.hypot(edge.x - player.x, edge.y - player.y) >
-      Math.hypot(farthest.x - player.x, farthest.y - player.y) ? edge : farthest);
-  const targetX = Math.random() * width;
-  const targetY = Math.random() * height;
-  const dx = targetX - position.x;
-  const dy = targetY - position.y;
+function createAimedBullet(position, target, speed, angleOffset = 0) {
+  const dx = target.x - position.x;
+  const dy = target.y - position.y;
   const distance = Math.hypot(dx, dy);
-  if (distance > 0) bullets.push({ ...position, vx: dx * speed / distance, vy: dy * speed / distance });
+  if (distance === 0) return null;
+  const cosine = Math.cos(angleOffset);
+  const sine = Math.sin(angleOffset);
+  return {
+    x: position.x, y: position.y,
+    vx: (dx * cosine - dy * sine) * speed / distance,
+    vy: (dx * sine + dy * cosine) * speed / distance
+  };
+}
+
+function spawnBullet() {
+  if (bullets.length >= config.maxBullets) return;
+  if (edgeQueue.length === 0) {
+    edgeQueue = [0, 1, 2, 3];
+    for (let index = edgeQueue.length - 1; index > 0; index--) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [edgeQueue[index], edgeQueue[swapIndex]] = [edgeQueue[swapIndex], edgeQueue[index]];
+    }
+  }
+  const candidates = [
+    { x: 0, y: Math.random() * height },
+    { x: width, y: Math.random() * height },
+    { x: Math.random() * width, y: 0 },
+    { x: Math.random() * width, y: height }
+  ];
+  const variation = config.bulletSpeedVariation / 100;
+  const speed = config.bulletSpeed * (1 + (Math.random() * 2 - 1) * variation);
+  const safeDistance = player.radius + bulletRadius + speed * config.minReactionTime / 1000;
+  let queueIndex = edgeQueue.findIndex((edge) =>
+    Math.hypot(candidates[edge].x - player.x, candidates[edge].y - player.y) >= safeDistance
+  );
+  if (queueIndex === -1) {
+    // Use a far endpoint on pending edges before skipping an unsafe shot.
+    for (const edge of edgeQueue) {
+      const position = candidates[edge];
+      if (edge < 2) position.y = player.y < height / 2 ? height - bulletRadius : bulletRadius;
+      else position.x = player.x < width / 2 ? width - bulletRadius : bulletRadius;
+    }
+    queueIndex = edgeQueue.findIndex((edge) =>
+      Math.hypot(candidates[edge].x - player.x, candidates[edge].y - player.y) >= safeDistance
+    );
+  }
+  if (queueIndex === -1) return;
+  const [edge] = edgeQueue.splice(queueIndex, 1);
+  const position = candidates[edge];
+  // Two crossing shots, one exact shot, then one spread shot. No homing.
+  const pattern = shotCount % 4;
+  const target = pattern < 2
+    ? { x: width * (0.15 + Math.random() * 0.7), y: height * (0.15 + Math.random() * 0.7) }
+    : { x: player.x, y: player.y };
+  const angleOffset = pattern === 3
+    ? (Math.random() * 2 - 1) * config.aimSpreadDegrees * Math.PI / 180 : 0;
+  const bullet = createAimedBullet(position, target, speed, angleOffset);
+  if (bullet) {
+    bullets.push(bullet);
+    shotCount++;
+  }
 }
 
 function hitsPlayer(offsetX, offsetY, dx, dy) {
@@ -223,10 +315,10 @@ function update(delta) {
   const playerDY = player.y - oldY;
   elapsed += delta;
   level = 1 + Math.floor(elapsed / config.difficultyIncreaseInterval);
-  // The factor rises from 1 toward 2 as the level increases.
-  const difficultyFactor = 2 - 1 / level;
-  const interval = config.bulletSpawnInterval / (1000 * difficultyFactor);
-  spawnTime += delta;
+  // Increase the population rather than accelerating every shot over time.
+  const populationFactor = getTargetBulletCount() / Math.max(1, config.initialBullets);
+  const interval = config.bulletSpawnInterval / (1000 * Math.max(1, populationFactor));
+  spawnTime = Math.min(interval, spawnTime + delta);
 
   for (const bullet of bullets) {
     const dx = bullet.vx * delta;
@@ -245,9 +337,9 @@ function update(delta) {
   bullets = bullets.filter(({ x, y }) =>
     x >= -bulletRadius && x <= width + bulletRadius && y >= -bulletRadius && y <= height + bulletRadius
   );
-  if (spawnTime >= interval) {
+  if (spawnTime >= interval && bullets.length < getTargetBulletCount()) {
     spawnTime -= interval;
-    spawnBullet(difficultyFactor);
+    spawnBullet();
   }
 }
 
@@ -258,9 +350,17 @@ function circle(x, y, radius) {
 }
 
 function draw() {
-  context.fillStyle = '#101811';
+  context.fillStyle = '#101828';
   context.fillRect(0, 0, width, height);
-  context.strokeStyle = '#263627';
+  if (backgroundImage) {
+    const scale = Math.max(width / backgroundImage.naturalWidth, height / backgroundImage.naturalHeight);
+    const imageWidth = backgroundImage.naturalWidth * scale;
+    const imageHeight = backgroundImage.naturalHeight * scale;
+    context.drawImage(backgroundImage, (width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight);
+    context.fillStyle = 'rgba(8, 16, 30, 0.38)';
+    context.fillRect(0, 0, width, height);
+  }
+  context.strokeStyle = 'rgba(104, 133, 170, 0.12)';
   context.beginPath();
   for (let x = 25; x < width; x += 25) {
     context.moveTo(x, 0);
@@ -271,12 +371,10 @@ function draw() {
     context.lineTo(width, y);
   }
   context.stroke();
-  context.fillStyle = '#ff618b';
+  context.fillStyle = '#ff805e';
   for (const bullet of bullets) circle(bullet.x, bullet.y, bulletRadius);
-  context.fillStyle = '#cbff55';
+  context.fillStyle = '#64f5d2';
   circle(player.x, player.y, player.radius);
-  context.fillStyle = '#f2ffd8';
-  circle(player.x, player.y, 3);
 }
 
 function frame(time) {
