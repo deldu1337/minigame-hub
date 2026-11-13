@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="같은 과일을 합쳐 수박을 만드는 캐주얼 아케이드">
+  <title>Suika Merge | MiniGame Hub</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="physics.js" defer></script>
+  <script src="fruit-art.js" defer></script>
+  <script src="sound.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="shell header-inner">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">✚</span> MiniGame <strong>Hub</strong></a>
+    <nav aria-label="주 메뉴"><a href="../../#games">← 게임 목록</a></nav>
+  </div></header>
+  <main class="shell suika-shell">
+    <div class="heading"><div><p class="eyebrow">02 / FRUIT MERGE ARCADE</p><h1>Suika <span>Merge</span></h1></div><p>작은 체리에서 커다란 수박까지.<br>차곡차곡, 나만의 과일 한 상자.</p></div>
+    <div class="play-layout">
+      <section class="play-column" aria-label="Suika Merge 플레이">
+        <dl class="scoreboard"><div><dt>현재 점수</dt><dd id="score">0</dd></div><div><dt>최고 점수</dt><dd id="best">0</dd></div><div class="next"><dt>다음 과일</dt><dd><canvas id="next" width="72" height="72" aria-hidden="true"></canvas><span id="next-name"></span></dd></div></dl>
+        <div class="arena">
+          <canvas id="game" tabindex="0" aria-label="과일 합치기 게임 화면" aria-describedby="controls-help" width="440" height="620">Canvas를 지원하는 브라우저가 필요합니다.</canvas>
+          <div class="overlay" id="overlay"><div class="overlay-panel"><p class="eyebrow">FRESH / 한 상자의 도전</p><h2 id="overlay-title">수박을 만들어 볼까요?</h2><p id="message" role="status">같은 과일 두 개를 만나게 해 주세요.</p><button id="primary" class="button" disabled>준비 중</button></div></div>
+        </div>
+        <div class="actions"><button id="pause" class="button secondary" disabled>일시정지</button><button id="restart" class="button secondary" disabled>다시 시작</button><button id="sound" class="button secondary" aria-pressed="true">효과음 켜짐</button></div>
+        <p id="controls-help">마우스 이동 · 클릭으로 투하<br>터치 후 드래그 · 손을 떼어 투하<br><kbd>←</kbd> <kbd>→</kbd> 위치 이동 · <kbd>Space</kbd> 투하 · <kbd>P</kbd> / <kbd>Esc</kbd> 일시정지<br><a href="assets/credits.html">사진 출처·라이선스</a></p>
+      </section>
+      <aside><section class="info-panel"><p class="eyebrow">THE FRUIT FAMILY</p><h2>한 번 더, 더 크게!</h2><ol id="fruit-list"></ol></section><section class="info-panel tips"><h2>플레이 팁</h2><p>작은 과일은 큰 과일 사이로 굴러 들어가요. 아래쪽에서 같은 과일을 만나게 해 연쇄 합성을 노려 보세요.</p><p>점선 위에 과일이 계속 쌓이면 종료됩니다. 큰 과일을 한쪽에 모아 투하할 공간을 남겨 보세요.</p><p>수박 두 개는 합쳐지면서 사라지고 보너스 132점을 줍니다(기본 설정).</p><p id="config-note" role="status"></p></section></aside>
+    </div>
+  </main>
+</body>
+</html>
