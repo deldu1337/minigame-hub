@@ -1,4 +1,4 @@
-/* Original, synthesized merge pop: no external recordings or downloads. */
+/* Original, synthesized drop/merge pops: no recordings or downloads. */
 (function (root) {
   'use strict';
   function createSound({ createContext = () => {
@@ -6,7 +6,7 @@
     return Context ? new Context() : null;
   } } = {}) {
     let context, enabled = true;
-    const voices = new Set();
+    const voices = new Map();
     function unlock() {
       if (!enabled) return;
       try {
@@ -15,33 +15,42 @@
       } catch { /* Audio must never prevent gameplay. */ }
     }
     function stop() {
-      for (const voice of voices) {
+      for (const [voice, entry] of voices) {
         try { voice.stop(); } catch { /* Already stopped. */ }
-        voice.disconnect();
+        try { voice.disconnect(); entry.gain.disconnect(); } catch { /* Device unavailable. */ }
       }
       voices.clear();
     }
-    function merge(level) {
-      if (!enabled || context?.state !== 'running' || voices.size >= 6) return;
+    function play(kind, level = 0) {
+      // Reserve drop voices so a merge chain cannot swallow input feedback.
+      const count = [...voices.values()].filter(v => v.kind === kind).length;
+      if (!enabled || context?.state !== 'running' || count >= (kind === 'drop' ? 2 : 6)) return;
+      let oscillator, gain;
       try {
         const now = context.currentTime;
-        const oscillator = context.createOscillator(), gain = context.createGain();
+        oscillator = context.createOscillator(); gain = context.createGain();
         // A rounded, descending "pop" with a brief bright attack and soft tail.
-        const pitch = 520 * Math.pow(2, Math.min(10, Math.max(0, level)) / 36);
+        const isDrop = kind === 'drop', duration = isDrop ? .12 : .19;
+        const pitch = isDrop ? 620 : 520 * Math.pow(2, Math.min(10, Math.max(0, level)) / 36);
         oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(pitch * 1.8, now);
+        oscillator.frequency.setValueAtTime(pitch * (isDrop ? 1.15 : 1.8), now);
         oscillator.frequency.exponentialRampToValueAtTime(pitch, now + .025);
-        oscillator.frequency.exponentialRampToValueAtTime(pitch * .42, now + .15);
+        oscillator.frequency.exponentialRampToValueAtTime(pitch * (isDrop ? .55 : .42), now + duration - .04);
         gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(.12, now + .004);
-        gain.gain.exponentialRampToValueAtTime(.001, now + .18);
+        gain.gain.linearRampToValueAtTime(isDrop ? .075 : .12, now + .004);
+        gain.gain.exponentialRampToValueAtTime(.001, now + duration - .01);
         oscillator.connect(gain); gain.connect(context.destination);
-        voices.add(oscillator);
+        voices.set(oscillator, { gain, kind });
         oscillator.onended = () => { voices.delete(oscillator); oscillator.disconnect(); gain.disconnect(); };
-        oscillator.start(now); oscillator.stop(now + .19);
-      } catch { /* Unsupported audio remains silent. */ }
+        oscillator.start(now); oscillator.stop(now + duration);
+      } catch {
+        voices.delete(oscillator);
+        try { oscillator?.stop(); } catch { /* Not started. */ }
+        try { oscillator?.disconnect(); gain?.disconnect(); } catch { /* Device unavailable. */ }
+      }
     }
-    return { unlock, merge, stop, setEnabled(value) { enabled = Boolean(value); if (!enabled) stop(); else unlock(); } };
+    return { unlock, merge: level => play('merge', level), drop: () => play('drop'), stop,
+      setEnabled(value, activate = true) { enabled = Boolean(value); if (!enabled) stop(); else if (activate) unlock(); } };
   }
   const api = { createSound, ...createSound() };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
