@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+<title>MiniGame Hub — 총알 피하기와 과일 합치기</title>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#23352a"/><stop offset="1" stop-color="#111822"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#9ab69e" opacity=".16"/></pattern></defs>
+<path fill="url(#bg)" d="M0 0h640v480H0z"/><path fill="url(#dots)" d="M0 0h640v480H0z"/>
+<g transform="translate(46 70) rotate(-6 130 150)"><rect width="258" height="308" rx="22" fill="#101b21" stroke="#5b7b53" stroke-width="2"/><circle cx="129" cy="142" r="83" fill="none" stroke="#cbff55" opacity=".2" stroke-dasharray="4 8"/>
+<g stroke="#ff618b" stroke-linecap="round" stroke-width="4"><path d="m30 47 39 33m152-32-34 33M29 205l37-19m157 28-39-22" opacity=".5"/></g><g fill="#ff618b"><circle cx="77" cy="87" r="8"/><circle cx="179" cy="89" r="8"/><circle cx="74" cy="181" r="8"/><circle cx="177" cy="188" r="8"/></g>
+<path d="m129 114 21 48-21-10-21 10z" fill="#cbff55" stroke="#ecffbb" stroke-width="2"/><text x="24" y="276" fill="#d8edc2" font-family="system-ui, sans-serif" font-size="18" font-weight="700">Dodge</text></g>
+<g transform="translate(337 95) rotate(6 125 150)"><rect width="254" height="308" rx="22" fill="#202821" stroke="#728356" stroke-width="2"/><path d="M29 48v177q0 14 14 14h168q14 0 14-14V48" fill="#151f1c" stroke="#53664c" stroke-width="3"/>
+<g stroke-width="2"><circle cx="91" cy="188" r="44" fill="#91c956" stroke="#bedb77"/><path d="M71 151q-16 37 0 75m20-81q-10 43 0 87m20-80q14 38 0 73" fill="none" stroke="#4f923e" stroke-width="5"/><circle cx="163" cy="205" r="28" fill="#f5b44c" stroke="#f6ce74"/><circle cx="174" cy="148" r="25" fill="#ff7185" stroke="#ffa5ab"/><path d="m173 125 12-13-1 15" fill="#94bd60" stroke="#94bd60"/><circle cx="137" cy="75" r="16" fill="#ff7185" stroke="#ffa5ab"/></g>
+<path d="M137 104v17m-6-6 6 6 6-6" fill="none" stroke="#bac7a5" stroke-width="2" stroke-linecap="round"/><text x="24" y="276" fill="#e8e5c5" font-family="system-ui, sans-serif" font-size="18" font-weight="700">Suika Merge</text></g>
+<g transform="translate(287 202)"><rect width="66" height="66" rx="20" fill="#cbff55" stroke="#e4ffac" stroke-width="2"/><path d="M23 33h20M33 23v20" stroke="#26381d" stroke-width="6" stroke-linecap="round"/></g>
+</svg>

@@ -31,9 +31,12 @@ function createGameCard(game) {
   image.src = game.thumbnail;
   image.alt = '';
   image.width = 640;
-  image.height = 280;
+  image.height = 480;
+  image.loading = 'lazy';
+  const media = element('div', 'card-media');
+  media.append(image);
   const available = game.status === 'available';
-  const action = element(available ? 'a' : 'button', 'button', available ? '게임 플레이 →' : 'Coming Soon');
+  const action = element(available ? 'a' : 'button', 'button', available ? '게임 플레이 →' : '준비 중');
   if (available) {
     action.href = game.path.endsWith('/') ? game.path : game.path + '/';
     action.setAttribute('aria-label', game.title + ' 플레이');
@@ -43,12 +46,12 @@ function createGameCard(game) {
   }
   const body = element('div', 'card-body');
   body.append(
-    element('p', 'card-meta', engineLabels[game.engine] + (available ? ' / V' + game.version : ' / 예정')),
+    element('p', 'card-meta', available ? '바로 플레이' : '출시 예정'),
     element('h3', '', game.title),
     element('p', 'card-description', game.description),
     action
   );
-  card.append(image, body);
+  card.append(media, body);
   return card;
 }
 
