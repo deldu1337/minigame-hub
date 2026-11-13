@@ -1,7 +1,14 @@
 {
-  "playerSpeed": 260,
-  "bulletSpeed": 240,
-  "bulletSpawnInterval": 750,
+  "playerSpeed": 240,
+  "bulletSpeed": 110,
+  "bulletSpawnInterval": 100,
   "difficultyIncreaseInterval": 15,
-  "maxBullets": 100
+  "maxBullets": 120,
+  "playerRadius": 6,
+  "bulletRadius": 2,
+  "minReactionTime": 350,
+  "aimSpreadDegrees": 18,
+  "initialBullets": 50,
+  "bulletIncreaseInterval": 2000,
+  "bulletSpeedVariation": 30
 }
