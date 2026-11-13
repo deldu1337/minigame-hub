@@ -10,6 +10,16 @@
     "thumbnail": "assets/images/dodge.svg"
   },
   {
+    "id": "suika",
+    "title": "Suika Merge",
+    "description": "같은 과일을 합쳐 더 큰 과일을 만들고 최고 점수에 도전하세요!",
+    "engine": "javascript",
+    "path": "games/suika/",
+    "version": "1.0.0",
+    "status": "available",
+    "thumbnail": "games/suika/thumbnail.svg"
+  },
+  {
     "id": "reaction",
     "title": "Reaction",
     "description": "신호가 바뀌는 순간을 포착하는 반응 속도 미니게임.",
