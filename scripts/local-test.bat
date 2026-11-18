@@ -10,11 +10,11 @@ docker build -t minigame-hub:local-test .
 if errorlevel 1 goto :error
 
 echo [3/4] Starting test container...
-docker run -d --name minigame-local-test -p 8084:80 minigame-hub:local-test
+docker run -d --name minigame-local-test -p 8082:80 minigame-hub:local-test
 if errorlevel 1 goto :error
 
 echo [4/4] Opening Dodge game...
-start "" "http://localhost:8084/"
+start "" "http://localhost:8082/"
 
 echo Local test environment is ready.
 exit /b 0
