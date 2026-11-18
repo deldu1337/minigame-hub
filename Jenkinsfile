@@ -9,6 +9,7 @@ pipeline {
 
     environment {
         IMAGE = 'deldu1337/minigame-hub'
+        DEPLOY_HOST = 'jung@192.168.128.129'
     }
 
     stages {
@@ -30,6 +31,14 @@ pipeline {
                 sh 'test -f web/index.html'
                 sh 'python3 -m json.tool web/data/games.json > /dev/null'
                 sh 'python3 -m json.tool web/games/dodge/game-config.json > /dev/null'
+
+                // Kubernetes 매니페스트 및 스크립트 확인
+                sh 'test -f k8s/namespace.yaml'
+                sh 'test -f k8s/deployment.yaml'
+                sh 'test -f k8s/service.yaml'
+                sh 'test -f scripts/deploy_k8s.sh'
+                sh 'bash -n scripts/deploy_k8s.sh'
+                sh 'grep -q "__IMAGE_TAG__" k8s/deployment.yaml'
             }
         }
 
@@ -84,7 +93,7 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy Docker') {
             when {
                 branch 'main'
             }
@@ -103,7 +112,7 @@ pipeline {
             }
         }
 
-        stage('Verify') {
+        stage('Verify Docker') {
             when {
                 branch 'main'
             }
@@ -112,6 +121,47 @@ pipeline {
                 sh '''
                     python3 scripts/health_check.py \
                         http://192.168.128.129:8083
+                '''
+            }
+        }
+
+        stage('Deploy Kubernetes') {
+            when {
+                branch 'main'
+            }
+
+            steps {
+                sshagent(credentials: ['minigame-deploy-ssh']) {
+                    sh '''
+                        set -eu
+
+                        # VM의 Kubernetes 작업 디렉터리 준비
+                        ssh -o BatchMode=yes "$DEPLOY_HOST" \
+                            'mkdir -p ~/minigame-phase2/k8s'
+
+                        # Kubernetes 매니페스트 전송
+                        scp -o BatchMode=yes \
+                            k8s/*.yaml \
+                            "$DEPLOY_HOST:~/minigame-phase2/k8s/"
+
+                        # 원격 VM에서 kubectl 배포 실행
+                        ssh -o BatchMode=yes "$DEPLOY_HOST" \
+                            "bash -s -- '$IMAGE_TAG'" \
+                            < scripts/deploy_k8s.sh
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Kubernetes') {
+            when {
+                branch 'main'
+            }
+
+            steps {
+                sh '''
+                    python3 scripts/health_check.py \
+                        http://192.168.128.129:8084
                 '''
             }
         }
