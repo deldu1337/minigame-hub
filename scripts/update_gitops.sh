@@ -51,8 +51,8 @@ if git diff --quiet -- helm/minigame-hub/values.yaml; then
   exit 0
 fi
 
-git config user.name 'MiniGame Hub Jenkins'
-git config user.email 'jenkins@users.noreply.github.com'
+git config user.name 'deldu1337'
+git config user.email '77719450+deldu1337@users.noreply.github.com'
 git add helm/minigame-hub/values.yaml
 git commit -m "ci: update deployment image to$IMAGE_TAG"
 
