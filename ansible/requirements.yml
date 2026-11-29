@@ -1,0 +1,5 @@
+---
+collections:
+  # Rocky Linux 9의 ansible-core 2.14와 호환되는 3.x 버전 고정
+  - name: community.docker
+    version: "3.13.1"
