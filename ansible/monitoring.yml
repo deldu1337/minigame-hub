@@ -72,7 +72,7 @@
 
     - name: Confirm Prometheus is ready
       ansible.builtin.uri:
-        url: http://127.0.0.1:9090/-/ready
+        url: http://192.168.128.129:9090/-/ready
         status_code: 200
       register: prometheus_ready
       until: prometheus_ready.status == 200
@@ -81,7 +81,7 @@
 
     - name: Confirm Grafana API is healthy
       ansible.builtin.uri:
-        url: http://127.0.0.1:3000/api/health
+        url: http://192.168.128.129:3000/api/health
         status_code: 200
       register: grafana_ready
       until: grafana_ready.status == 200
@@ -90,7 +90,7 @@
 
     - name: Wait for four HTTP probe metrics to be collected
       ansible.builtin.uri:
-        url: "http://127.0.0.1:9090/api/v1/query?query=probe_success%7Bjob%3D%22blackbox-http%22%7D"
+        url: "http://192.168.128.129:9090/api/v1/query?query=probe_success%7Bjob%3D%22blackbox-http%22%7D"
         status_code: 200
         return_content: true
       register: probes
