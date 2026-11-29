@@ -1,0 +1,106 @@
+---
+- name: Deploy MiniGame Hub Monitoring without Jenkins
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+
+  vars:
+    monitoring_root: /opt/minigame-monitoring
+
+  pre_tasks:
+    - name: Validate Grafana administrator password from local shell
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.env', 'GRAFANA_ADMIN_PASSWORD') is match('^[A-Za-z0-9_-]{16,64}$')
+        fail_msg: "Set a Grafana password (16-64 chars: letters, digits, hyphen, underscore) via read/export."
+      no_log: true
+
+    - name: Check Docker Compose v2 plugin
+      ansible.builtin.command: docker compose version
+      changed_when: false
+
+  tasks:
+    - name: Create monitoring directories
+      ansible.builtin.file:
+        path: "{{ monitoring_root }}{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop:
+        - ""
+        - "/prometheus"
+        - "/blackbox"
+
+    - name: Copy monitoring configuration files
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../monitoring/{{ item }}"
+        dest: "{{ monitoring_root }}/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - docker-compose.yml
+        - prometheus/prometheus.yml
+        - blackbox/blackbox.yml
+
+    - name: Generate local-only Grafana administrator .env
+      ansible.builtin.copy:
+        content: |
+          GRAFANA_ADMIN_USER=admin
+          GRAFANA_ADMIN_PASSWORD={{ lookup('ansible.builtin.env', 'GRAFANA_ADMIN_PASSWORD') }}
+        dest: "{{ monitoring_root }}/.env"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Check complete Docker Compose configuration
+      ansible.builtin.command: docker compose config --quiet
+      args:
+        chdir: "{{ monitoring_root }}"
+      changed_when: false
+
+    - name: Apply monitoring stack via Compose v2
+      community.docker.docker_compose_v2:
+        project_src: "{{ monitoring_root }}"
+        state: present
+        pull: missing
+        wait: true
+        wait_timeout: 120
+
+    - name: Confirm Prometheus is ready
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9090/-/ready
+        status_code: 200
+      register: prometheus_ready
+      until: prometheus_ready.status == 200
+      retries: 10
+      delay: 3
+
+    - name: Confirm Grafana API is healthy
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/health
+        status_code: 200
+      register: grafana_ready
+      until: grafana_ready.status == 200
+      retries: 10
+      delay: 3
+
+    - name: Wait for four HTTP probe metrics to be collected
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/query?query=probe_success%7Bjob%3D%22blackbox-http%22%7D"
+        status_code: 200
+        return_content: true
+      register: probes
+      until: (probes.json.data.result | default([]) | length) == 4
+      retries: 12
+      delay: 5
+
+    - name: Verify four HTTP targets are available
+      ansible.builtin.assert:
+        that:
+          - (probes.json.data.result | map(attribute='value') | map('last') | select('equalto', '1') | list | length) == 4
+        fail_msg: "One or more HTTP targets are down. Check Prometheus probe_success and Blackbox settings."
+        success_msg: "All four HTTP probes are UP."
