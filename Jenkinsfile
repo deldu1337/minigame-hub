@@ -10,7 +10,6 @@ pipeline {
 
     environment {
         IMAGE = 'deldu1337/minigame-hub'
-        DEPLOY_HOST = 'jung@192.168.128.129'
     }
 
     stages {
@@ -89,14 +88,26 @@ pipeline {
         stage('Deploy Docker') {
             when { branch 'main' }
             steps {
-                sshagent(credentials: ['minigame-deploy-ssh']) {
-                    sh '''
-                        set -eu
-                        ansible-playbook\
-                            -i ansible/inventory.ini\
-                            ansible/deploy.yml\
-                            -e "image_tag=$IMAGE_TAG"
-                    '''
+                withCredentials([
+                    string(
+                        credentialsId: 'minigame-vm-ip',
+                        variable: 'VM_IP'
+                    )
+                ]) {
+                    sshagent(credentials: ['minigame-deploy-ssh']) {
+                        sh '''
+                            set +x
+                            set -eu
+
+                            printf '[minigame]\\nminigame-vm ansible_host=%s ansible_user=jung ansible_python_interpreter=/usr/bin/python3\\n' \
+                                "$VM_IP" > ansible/inventory.ini
+
+                            ansible-playbook \
+                                -i ansible/inventory.ini \
+                                ansible/deploy.yml \
+                                -e "image_tag=$IMAGE_TAG"
+                        '''
+                    }
                 }
             }
         }
@@ -104,10 +115,18 @@ pipeline {
         stage('Verify Docker') {
             when { branch 'main' }
             steps {
-                sh '''
-                    python3 scripts/health_check.py\
-                        http://192.168.128.129:8083
-                '''
+                withCredentials([
+                    string(
+                        credentialsId: 'minigame-vm-ip',
+                        variable: 'VM_IP'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        python3 scripts/health_check.py \
+                            "http://${VM_IP}:8083"
+                    '''
+                }
             }
         }
 
@@ -133,18 +152,26 @@ pipeline {
             when { branch 'main' }
             steps {
                 timeout(time: 15, unit: 'MINUTES') {
-                    sshagent(credentials: ['minigame-deploy-ssh']) {
-                        sh '''
-                            set -eu
-                            ssh -o BatchMode=yes "$DEPLOY_HOST"\
-                                "bash -s -- '$IMAGE_TAG'"\
-                                < scripts/verify_gitops.sh
-                        '''
+                    withCredentials([
+                        string(
+                            credentialsId: 'minigame-vm-ip',
+                            variable: 'VM_IP'
+                        )
+                    ]) {
+                        sshagent(credentials: ['minigame-deploy-ssh']) {
+                            sh '''
+                                set +x
+                                set -eu
+
+                                ssh -o BatchMode=yes "jung@${VM_IP}" \
+                                    "bash -s -- '$IMAGE_TAG'" \
+                                    < scripts/verify_gitops.sh
+                            '''
+                        }
                     }
                 }
             }
         }
-    }
 
     post {
         success {

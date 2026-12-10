@@ -16,6 +16,12 @@
         fail_msg: "Set a Grafana password (16-64 chars: letters, digits, hyphen, underscore) via read/export."
       no_log: true
 
+    - name: Validate monitoring bind IP
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.env', 'MONITOR_BIND_IP') is match('^[0-9]{1,3}(\\.[0-9]{1,3}){3}$')
+        fail_msg: "Set MONITOR_BIND_IP to the Rocky Linux VM IP."
+
     - name: Check Docker Compose v2 plugin
       ansible.builtin.command: docker compose version
       changed_when: false
@@ -45,9 +51,10 @@
         - prometheus/prometheus.yml
         - blackbox/blackbox.yml
 
-    - name: Generate local-only Grafana administrator .env
+    - name: Generate local-only monitoring .env
       ansible.builtin.copy:
         content: |
+          MONITOR_BIND_IP={{ lookup('ansible.builtin.env', 'MONITOR_BIND_IP') }}
           GRAFANA_ADMIN_USER=admin
           GRAFANA_ADMIN_PASSWORD={{ lookup('ansible.builtin.env', 'GRAFANA_ADMIN_PASSWORD') }}
         dest: "{{ monitoring_root }}/.env"
@@ -72,7 +79,7 @@
 
     - name: Confirm Prometheus is ready
       ansible.builtin.uri:
-        url: http://192.168.128.129:9090/-/ready
+        url: http://{{ lookup('ansible.builtin.env', 'MONITOR_BIND_IP') }}:9090/-/ready
         status_code: 200
       register: prometheus_ready
       until: prometheus_ready.status == 200
@@ -81,7 +88,7 @@
 
     - name: Confirm Grafana API is healthy
       ansible.builtin.uri:
-        url: http://192.168.128.129:3000/api/health
+        url: http://{{ lookup('ansible.builtin.env', 'MONITOR_BIND_IP') }}:3000/api/health
         status_code: 200
       register: grafana_ready
       until: grafana_ready.status == 200
@@ -90,7 +97,7 @@
 
     - name: Wait for four HTTP probe metrics to be collected
       ansible.builtin.uri:
-        url: "http://192.168.128.129:9090/api/v1/query?query=probe_success%7Bjob%3D%22blackbox-http%22%7D"
+        url: "http://{{ lookup('ansible.builtin.env', 'MONITOR_BIND_IP') }}:9090/api/v1/query?query=probe_success%7Bjob%3D%22blackbox-http%22%7D"
         status_code: 200
         return_content: true
       register: probes

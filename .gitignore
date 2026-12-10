@@ -1,1 +1,13 @@
+# Generated release metadata
 /web/data/release.json
+
+# Local Ansible inventory
+/ansible/inventory.ini
+
+# Local environment settings
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example

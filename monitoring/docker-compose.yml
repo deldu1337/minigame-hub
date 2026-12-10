@@ -12,7 +12,7 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "192.168.128.129:9090:9090"
+      - "${MONITOR_BIND_IP:?Set MONITOR_BIND_IP}:9090:9090"
     restart: unless-stopped
     networks:
       - monitoring
@@ -27,7 +27,7 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
     ports:
-      - "192.168.128.129:3000:3000"
+      - "${MONITOR_BIND_IP:?Set MONITOR_BIND_IP}:3000:3000"
     restart: unless-stopped
     networks:
       - monitoring
