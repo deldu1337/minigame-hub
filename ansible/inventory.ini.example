@@ -1,0 +1,2 @@
+[minigame]
+minigame-vm ansible_host=YOUR_VM_IP ansible_user=jung ansible_python_interpreter=/usr/bin/python3
