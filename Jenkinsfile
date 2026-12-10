@@ -172,6 +172,7 @@ pipeline {
                 }
             }
         }
+    }
 
     post {
         success {
